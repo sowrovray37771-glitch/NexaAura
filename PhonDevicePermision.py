@@ -11,7 +11,7 @@ from java import jclass
 # Subscription stays active through the given date (BD Time UTC+6)
 # ==========================================
 ALLOWED_USERS = {
-    "1d10e688f3897c83": "2026-12-12",
+    "1d10e688f3897c83": "2026-12-11",
     "put_android_id_2_here": "2027-01-15",
 }
 
