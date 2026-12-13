@@ -14,7 +14,7 @@ from java import jclass
 #   "YYYY-MM-DD"              -> valid until 11:59:59 PM of that date
 # ==========================================
 ALLOWED_USERS = {
-    "1d10e688f3897c83": "2026-12-31 11:30 PM",
+    "410728cb4351e78c": "2026-12-31 11:30 PM",
     "put_android_id_2_here": "2027-01-15 14:00",
     "put_android_id_3_here": "2027-01-20",
 }
