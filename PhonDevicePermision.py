@@ -7,12 +7,16 @@ import nexa
 from java import jclass
 
 # ==========================================
-# Add allowed Android IDs and expiry dates (YYYY-MM-DD)
-# Subscription stays active through the given date (BD Time UTC+6)
+# Add allowed Android IDs and expiry date + time (BD Time UTC+6)
+# Supported formats:
+#   "YYYY-MM-DD HH:MM AM/PM"  -> e.g. "2026-12-31 11:30 PM"
+#   "YYYY-MM-DD HH:MM"        -> e.g. "2026-12-31 23:30" (24-hour)
+#   "YYYY-MM-DD"              -> valid until 11:59:59 PM of that date
 # ==========================================
 ALLOWED_USERS = {
-    "1d10e688f3897c83": "2026-12-30", #sowrov
-    "put_android_id_2_here": "2027-01-15",
+    "1d10e688f3897c83": "2026-12-31 11:30 PM",
+    "put_android_id_2_here": "2027-01-15 14:00",
+    "put_android_id_3_here": "2027-01-20",
 }
 
 CHANNEL_URL = "https://t.me/NexaBrowse"
@@ -62,7 +66,7 @@ def open_external_url(url):
         print(f"Could not open external link: {exc}")
 
 
-def get_online_bd_date():
+def get_online_bd_datetime():
     endpoints = [
         "https://www.google.com/generate_204",
         "https://www.cloudflare.com",
@@ -88,9 +92,29 @@ def get_online_bd_date():
             dt = parsedate_to_datetime(date_header)
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)
-            return dt.astimezone(BD_TZ).date()
+            return dt.astimezone(BD_TZ)
 
     return None
+
+
+def parse_expiry_datetime(expiry_str):
+    cleaned = " ".join(expiry_str.strip().upper().split())
+    formats = (
+        "%Y-%m-%d %I:%M:%S %p",
+        "%Y-%m-%d %I:%M %p",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%d",
+    )
+    for fmt in formats:
+        try:
+            dt = datetime.strptime(cleaned, fmt)
+            if fmt == "%Y-%m-%d":
+                dt = dt.replace(hour=23, minute=59, second=59)
+            return dt.replace(tzinfo=BD_TZ)
+        except ValueError:
+            continue
+    raise ValueError(f"Invalid date/time format: {expiry_str}")
 
 
 def verify_subscription():
@@ -115,17 +139,17 @@ def verify_subscription():
         open_external_url(CHANNEL_URL)
         return False
 
-    # 2. Online Date check (Bangladesh Time, UTC+6)
-    today_bd = get_online_bd_date()
-    if today_bd is None:
-        msg = "Internet connection required to verify online date."
+    # 2. Online Date & Time check (Bangladesh Time, UTC+6)
+    now_bd = get_online_bd_datetime()
+    if now_bd is None:
+        msg = "Internet connection required to verify online date and time."
         print(msg)
         nexa.gui.alert("Connection Error", msg)
         return False
 
-    expiry_date = datetime.strptime(expiry_str, "%Y-%m-%d").date()
+    expiry_dt = parse_expiry_datetime(expiry_str)
 
-    if today_bd > expiry_date:
+    if now_bd > expiry_dt:
         msg = f"Date is over.\n{CONTACT_INFO}"
         print(msg)
         nexa.gui.alert("Subscription Expired", msg)
@@ -134,10 +158,11 @@ def verify_subscription():
         return False
 
     # 3. Both checks passed
+    formatted_expiry = expiry_dt.strftime("%Y-%m-%d %I:%M %p (BD)")
     msg = (
         "Subscription On\n"
         f"Android Id: {android_id}\n"
-        f"Date: {expiry_str}"
+        f"Date: {formatted_expiry}"
     )
     print(msg)
     nexa.gui.alert("Subscription On", msg)
