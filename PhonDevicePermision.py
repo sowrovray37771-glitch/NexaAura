@@ -18,7 +18,7 @@ from java import jclass, dynamic_proxy
 # ==========================================
 ALLOWED_USERS = {
     "PREYONKORNEXATRIAL": "2026-12-25 11:59 PM",
-    "410728cb4351e78c": "2026-12-18 11:30 PM",
+    "410728cb4351e78c": "2026-12-20 11:30 PM",
     "put_android_id_2_here": "2027-01-15 14:00",
 }
 
