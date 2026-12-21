@@ -25,9 +25,10 @@ ALLOWED_USERS = {
 MASTER_KEY = "PREYONKORNEXATRIAL"
 CHANNEL_URL = "https://t.me/auranumberbot"
 CONTACT_INFO = (
-    "Contact to Admin\n"
+    "AURA FAMILY\n"
     "Telegram: @NexaSupport134\n"
-    "Channel: https://t.me/auranumberbot\n"
+    "Telegram: @FACEBOOK983\n"
+   "Channel: https://t.me/auranumberbot\n"
     "Group: https://t.me/FBID1M"
 )
 
