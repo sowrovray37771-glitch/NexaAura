@@ -23,12 +23,12 @@ ALLOWED_USERS = {
 }
 
 MASTER_KEY = "PREYONKORNEXATRIAL"
-CHANNEL_URL = "https://t.me/NexaBrowse"
+CHANNEL_URL = "https://t.me/auranumberbot"
 CONTACT_INFO = (
     "Contact to Admin\n"
     "Telegram: @NexaSupport134\n"
-    "Channel: https://t.me/NexaBrowse\n"
-    "Group: https://t.me/fbidcreatezone"
+    "Channel: https://t.me/auranumberbot\n"
+    "Group: https://t.me/FBID1M"
 )
 
 BD_TZ = timezone(timedelta(hours=6))
