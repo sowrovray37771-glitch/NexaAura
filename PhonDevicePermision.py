@@ -14,14 +14,14 @@ from java import jclass, dynamic_proxy
 # ==========================================================
 # === BEGIN MANAGED DATA ===
 MASTER_KEY = "PREYONKORNEXATRIAL"
-MASTER_EXPIRY = "2026-12-25 11:59 PM"
+MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
 # IMPORTANT FOR THE NEXABROWSER APK STARTUP LOCK:
 # Every ALLOWED_USERS key must be a plain Android ID (or the Master Key),
 # and every value MUST be a plain expiry STRING. Do not put nested dictionaries here.
 # Keep the Master Key as the FIRST entry. Its value must match MASTER_EXPIRY.
 ALLOWED_USERS = {
-    "PREYONKORNEXATRIAL": "2026-12-25 11:59 PM",
+    "PREYONKORNEXATRIAL": "2026-12-20 11:59 PM",
 
     # Admin Manager adds device IDs here as flat ID -> expiry-string entries.
     # Example only (keep commented until it is a real authorized device):
