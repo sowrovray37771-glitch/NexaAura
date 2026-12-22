@@ -34,7 +34,7 @@ ALLOWED_USERS = {
 # The expiry stored in ALLOWED_USERS must equal the EARLIER of user expiry and
 # device expiry, so the APK startup lock and this Python verifier agree.
 USER_CONFIG = {
-    "Sowrov12": {
+    "Sowrov1122": {
         "expiry": "2027-01-15 02:00 PM",
         "total_devices": 10,
         "devices": [
@@ -45,6 +45,12 @@ USER_CONFIG = {
             #     "time": "11:59 PM",
             #     "name": "Samsung S23",
             # },
+              {
+                 "device_id": "410728cb4351e78c",
+                 "date": "2027-01-10",
+                  "time": "11:59 PM",
+                  "name": "nexabrowser",
+             },
         ],
     },
     "Sumon55": {
