@@ -14,7 +14,7 @@ from java import jclass, dynamic_proxy
 # ==========================================================
 # === BEGIN MANAGED DATA ===
 MASTER_KEY = 'PREYONKORNEXATRIAL'
-MASTER_EXPIRY = '2026-12-20 11:59 PM'
+MASTER_EXPIRY = '2026-12-25 11:59 PM'
 
 ALLOWED_USERS = {'Sowrov12': {'expiry': '2027-01-15 02:00 PM',
               'total_devices': 10,
