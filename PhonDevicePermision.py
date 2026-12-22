@@ -13,25 +13,88 @@ from java import jclass, dynamic_proxy
 # through the GitHub Contents API. Keep the marker comments.
 # ==========================================================
 # === BEGIN MANAGED DATA ===
-MASTER_KEY = 'PREYONKORNEXATRIAL'
-MASTER_EXPIRY = '2026-12-25 11:59 PM'
+MASTER_KEY = "PREYONKORNEXATRIAL"
+MASTER_EXPIRY = "2026-12-25 11:59 PM"
 
-ALLOWED_USERS = {'Sowrov12': {'expiry': '2027-01-15 02:00 PM',
-              'total_devices': 10,
-              'devices': [{'device_id': 'gshshsfd3737',
-                           'date': '2026-12-12',
-                           'time': '13:25',
-                           'name': 'fsgsgs'},
-                          {'device_id': 'shgfsf',
-                           'date': '2026-12-30',
-                           'time': '16:36',
-                           'name': 'sujita'}]},
- 'Sumon55': {'expiry': '2026-02-15 11:59 PM',
-             'total_devices': 10,
-             'devices': [{'device_id': 'sujoy45633',
-                          'date': '2026-12-26',
-                          'time': '17:36',
-                          'name': 'sijuk'}]}}
+# IMPORTANT FOR THE NEXABROWSER APK STARTUP LOCK:
+# Every ALLOWED_USERS key must be a plain Android ID (or the Master Key),
+# and every value MUST be a plain expiry STRING. Do not put nested dictionaries here.
+# Keep the Master Key as the FIRST entry. Its value must match MASTER_EXPIRY.
+ALLOWED_USERS = {
+    "PREYONKORNEXATRIAL": "2026-12-25 11:59 PM",
+
+    # Admin Manager adds device IDs here as flat ID -> expiry-string entries.
+    # Example only (keep commented until it is a real authorized device):
+    # "410728cb4351e78c": "2027-01-10 11:59 PM",
+}
+
+# Separate management data. This is NOT the APK lock's ALLOWED_USERS format.
+# User name is the Admin Manager password. Each user owns up to total_devices.
+# For every device below, Admin Manager must also add its Android ID to ALLOWED_USERS.
+# The expiry stored in ALLOWED_USERS must equal the EARLIER of user expiry and
+# device expiry, so the APK startup lock and this Python verifier agree.
+USER_CONFIG = {
+    "Sowrov12": {
+        "expiry": "2027-01-15 02:00 PM",
+        "total_devices": 10,
+        "devices": [
+            # Example only:
+            # {
+            #     "device_id": "410728cb4351e78c",
+            #     "date": "2027-01-10",
+            #     "time": "11:59 PM",
+            #     "name": "Samsung S23",
+            # },
+        ],
+    },
+    "Sumon55": {
+        "expiry": "2027-02-15 11:59 PM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    # Additional user slots 3-10. These are disabled by an already-expired
+    # placeholder expiry until you set each user's real expiry in Admin Manager.
+    "User03": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User04": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User05": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User06": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User07": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User08": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User09": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+    "User10": {
+        "expiry": "2026-12-22 12:00 AM",
+        "total_devices": 10,
+        "devices": [],
+    },
+}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
@@ -244,21 +307,51 @@ def parse_expiry_datetime(expiry_str):
     raise ValueError(f"Invalid date/time format: {expiry_str}")
 
 
+def validate_allowed_users_format():
+    """Validate the flat format required by the NexaBrowser APK startup lock."""
+    if not isinstance(ALLOWED_USERS, dict):
+        raise ValueError("ALLOWED_USERS must be a dictionary of Android ID -> expiry string.")
+
+    for key, value in ALLOWED_USERS.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Every ALLOWED_USERS key must be a non-empty Android ID string.")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                "Every ALLOWED_USERS entry must map an Android ID string to an expiry string."
+            )
+        # Validate the date string now so malformed values do not reach the APK lock.
+        parse_expiry_datetime(value)
+
+    master_key = str(MASTER_KEY).strip()
+    if master_key:
+        master_expiry = ALLOWED_USERS.get(master_key)
+        if master_expiry is None:
+            raise ValueError("Master Key must be the first entry in ALLOWED_USERS.")
+        if str(MASTER_EXPIRY).strip() != str(master_expiry).strip():
+            raise ValueError("MASTER_EXPIRY must match the Master Key expiry in ALLOWED_USERS.")
+
+
 def find_device_record(android_id):
-    """Find the Android ID under any configured user."""
+    """Find one Android ID in USER_CONFIG, without changing ALLOWED_USERS format."""
     target = str(android_id).strip().lower()
     matches = []
 
-    for username, user_data in ALLOWED_USERS.items():
+    if not isinstance(USER_CONFIG, dict):
+        raise ValueError("USER_CONFIG must be a dictionary of User ID to user settings.")
+
+    for username, user_data in USER_CONFIG.items():
         if not isinstance(user_data, dict):
-            continue
+            raise ValueError(f"User configuration for {username} must be a dictionary.")
         devices = user_data.get("devices", [])
         if not isinstance(devices, list):
-            continue
+            raise ValueError(f"Device list for {username} must be a list.")
+        limit = int(user_data.get("total_devices", 0))
+        if limit < 0 or len(devices) > limit:
+            raise ValueError(f"Device limit configuration is invalid for {username}.")
 
         for device in devices:
             if not isinstance(device, dict):
-                continue
+                raise ValueError(f"A device record for {username} is invalid.")
             saved_id = str(device.get("device_id", "")).strip().lower()
             if saved_id and saved_id == target:
                 matches.append((username, user_data, device))
@@ -266,7 +359,6 @@ def find_device_record(android_id):
     if len(matches) > 1:
         raise ValueError("This Android ID is assigned to more than one user.")
     return matches[0] if matches else None
-
 
 def deny_access(android_id, title="Access Denied", message=None):
     copy_android_id(android_id)
@@ -281,6 +373,14 @@ def deny_access(android_id, title="Access Denied", message=None):
 
 def verify_subscription():
     try:
+        validate_allowed_users_format()
+    except Exception as exc:
+        msg = f"Subscription data format error: {exc}"
+        print(msg)
+        show_native_alert("Configuration Error", msg)
+        return False
+
+    try:
         android_id = get_android_id()
     except Exception as exc:
         msg = f"Unable to read Android ID: {exc}"
@@ -288,11 +388,17 @@ def verify_subscription():
         show_native_alert("Device Error", msg)
         return False
 
+    normalized_users = {
+        str(key).strip().lower(): str(value).strip()
+        for key, value in ALLOWED_USERS.items()
+    }
+    normalized_master_key = str(MASTER_KEY).strip().lower()
     now_bd = None
 
-    # 1. Master Trial check first. It is global and is not inside ALLOWED_USERS.
-    master_key_enabled = bool(str(MASTER_KEY).strip() and str(MASTER_EXPIRY).strip())
-    if master_key_enabled:
+    # 1. Master Key is checked FIRST for every device.
+    # If active, it grants global trial access without requiring a device entry.
+    master_expiry_str = normalized_users.get(normalized_master_key, "")
+    if normalized_master_key and master_expiry_str:
         now_bd = get_online_bd_datetime()
         if now_bd is None:
             msg = "Internet connection required to verify online date and time."
@@ -301,8 +407,8 @@ def verify_subscription():
             return False
 
         try:
-            master_expiry_dt = parse_expiry_datetime(MASTER_EXPIRY)
-        except ValueError as exc:
+            master_expiry_dt = parse_expiry_datetime(master_expiry_str)
+        except Exception as exc:
             msg = f"Master expiry configuration error: {exc}"
             print(msg)
             show_native_alert("Configuration Error", msg)
@@ -318,23 +424,14 @@ def verify_subscription():
             print(msg)
             show_native_alert("Trial On", msg)
             return True
-        # Master expiry passed: continue to the normal user/device check.
+        # Master Key expired: continue to normal Android ID verification.
 
-    # 2. Find this Android ID in any user's device list.
-    try:
-        matched = find_device_record(android_id)
-    except ValueError as exc:
-        msg = str(exc)
-        print(msg)
-        show_native_alert("Database Error", msg)
-        return False
-
-    if not matched:
+    # 2. The flat ALLOWED_USERS map is the format read by the APK startup lock:
+    # Android ID -> expiry string. No nested user dictionaries are allowed here.
+    device_expiry_str = normalized_users.get(android_id.lower(), "")
+    if not device_expiry_str:
         return deny_access(android_id)
 
-    username, user_data, device_data = matched
-
-    # 3. Verify online BD time for normal subscription checks.
     if now_bd is None:
         now_bd = get_online_bd_datetime()
         if now_bd is None:
@@ -343,57 +440,84 @@ def verify_subscription():
             show_native_alert("Connection Error", msg)
             return False
 
-    # 4. Check the user's overall expiry.
     try:
-        user_expiry_str = user_data.get("expiry", "")
-        user_expiry_dt = parse_expiry_datetime(user_expiry_str)
+        allowed_expiry_dt = parse_expiry_datetime(device_expiry_str)
     except Exception as exc:
-        msg = f"User expiry configuration error for {username}: {exc}"
+        msg = f"Android ID expiry configuration error: {exc}"
         print(msg)
         show_native_alert("Configuration Error", msg)
         return False
 
-    if now_bd > user_expiry_dt:
-        msg = (
-            f"User subscription is over.\n"
-            f"User: {username}\n"
-            f"Android id: {android_id}\n{CONTACT_INFO}"
-        )
+    if now_bd > allowed_expiry_dt:
+        msg = f"Date is over.\nAndroid id: {android_id}\n{CONTACT_INFO}"
         return deny_access(android_id, "Subscription Expired", msg)
 
-    # 5. Check this device's own expiry date and time.
-    device_date = str(device_data.get("date", "")).strip()
-    device_time = str(device_data.get("time", "")).strip()
-    device_expiry_str = (device_date + " " + device_time).strip()
-
+    # 3. If this ID belongs to a managed user, also enforce that user's expiry
+    # and the device's own expiry. Legacy flat Android-ID entries remain supported.
     try:
-        device_expiry_dt = parse_expiry_datetime(device_expiry_str)
+        matched = find_device_record(android_id)
     except Exception as exc:
-        msg = f"Device expiry configuration error: {exc}"
+        msg = f"Device database configuration error: {exc}"
         print(msg)
         show_native_alert("Configuration Error", msg)
         return False
 
-    if now_bd > device_expiry_dt:
-        msg = (
-            f"Date is over.\n"
-            f"User: {username}\n"
-            f"Android id: {android_id}\n{CONTACT_INFO}"
-        )
-        return deny_access(android_id, "Subscription Expired", msg)
+    effective_expiry_dt = allowed_expiry_dt
+    username = None
+    device_data = None
 
-    # 6. Both user expiry and device expiry passed.
-    effective_expiry = min(user_expiry_dt, device_expiry_dt)
-    formatted_expiry = effective_expiry.strftime("%Y-%m-%d %I:%M %p (BD)")
-    display_name = str(device_data.get("name", "")).strip()
-    msg = (
-        "Subscription On\n"
-        f"User: {username}\n"
-        f"Android Id: {android_id}\n"
-        f"Date, time: {formatted_expiry}"
-    )
-    if display_name:
-        msg += f"\nName: {display_name}"
+    if matched:
+        username, user_data, device_data = matched
+        try:
+            user_expiry_dt = parse_expiry_datetime(user_data.get("expiry", ""))
+            device_expiry_dt = parse_expiry_datetime(
+                str(device_data.get("date", "")).strip() + " " +
+                str(device_data.get("time", "")).strip()
+            )
+        except Exception as exc:
+            msg = f"User/device expiry configuration error for {username}: {exc}"
+            print(msg)
+            show_native_alert("Configuration Error", msg)
+            return False
+
+        effective_expiry_dt = min(allowed_expiry_dt, user_expiry_dt, device_expiry_dt)
+
+        # Strict consistency: APK lock expiry must be no later than either
+        # the user expiry or device expiry. Admin Manager should write the minimum.
+        if allowed_expiry_dt > min(user_expiry_dt, device_expiry_dt):
+            msg = (
+                "ALLOWED_USERS expiry is later than the User/Device expiry.\n"
+                "Update the flat Android ID expiry in GitHub to the earlier date/time."
+            )
+            print(msg)
+            show_native_alert("Database Sync Error", msg)
+            return False
+
+        if now_bd > user_expiry_dt:
+            msg = (
+                f"User subscription is over.\n"
+                f"User: {username}\n"
+                f"Android id: {android_id}\n{CONTACT_INFO}"
+            )
+            return deny_access(android_id, "Subscription Expired", msg)
+
+        if now_bd > device_expiry_dt:
+            msg = (
+                f"Date is over.\n"
+                f"User: {username}\n"
+                f"Android id: {android_id}\n{CONTACT_INFO}"
+            )
+            return deny_access(android_id, "Subscription Expired", msg)
+
+    formatted_expiry = effective_expiry_dt.strftime("%Y-%m-%d %I:%M %p (BD)")
+    msg = "Subscription On\n"
+    if username:
+        msg += f"User: {username}\n"
+    msg += f"Android Id: {android_id}\nDate, time: {formatted_expiry}"
+    if device_data:
+        display_name = str(device_data.get("name", "")).strip()
+        if display_name:
+            msg += f"\nName: {display_name}"
 
     print(msg)
     show_native_alert("Subscription On", msg)
