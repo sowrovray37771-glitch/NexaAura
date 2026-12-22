@@ -7,28 +7,35 @@ from email.utils import parsedate_to_datetime
 import nexa
 from java import jclass, dynamic_proxy
 
-# ==========================================
-# Master Trial Key & Allowed Android IDs (BD Time UTC+6)
-# Supported formats:
-#   "YYYY-MM-DD HH:MM AM/PM"  -> e.g. "2026-12-31 11:30 PM"
-#   "YYYY-MM-DD HH:MM"        -> e.g. "2026-12-31 23:30" (24-hour)
-#   "YYYY-MM-DD"              -> valid until 11:59:59 PM of that date
-#
-# Comment out (#) or remove PREYONKORNEXATRIAL to disable Trial mode.
-# ==========================================
-ALLOWED_USERS = {
-    "PREYONKORNEXATRIAL": "2026-12-25 11:59 PM",
-    #"410728cb4351e78c": "2026-12-18 11:30 PM",
-    "put_android_id_2_here": "2027-01-15 14:00",
-}
+# ==========================================================
+# MANAGED DATA BLOCK
+# The separate Admin Manager will update ONLY this block
+# through the GitHub Contents API. Keep the marker comments.
+# ==========================================================
+# === BEGIN MANAGED DATA ===
+MASTER_KEY = 'PREYONKORNEXATRIAL'
+MASTER_EXPIRY = '2026-12-20 11:59 PM'
 
-MASTER_KEY = "PREYONKORNEXATRIAL"
+ALLOWED_USERS = {'Sowrov12': {'expiry': '2027-01-15 02:00 PM',
+              'total_devices': 10,
+              'devices': [{'device_id': 'gshshsfd3737',
+                           'date': '2026-12-12',
+                           'time': '13:25',
+                           'name': 'fsgsgs'}]},
+ 'Sumon55': {'expiry': '2026-02-15 11:59 PM',
+             'total_devices': 10,
+             'devices': [{'device_id': 'sujoy45633',
+                          'date': '2026-12-26',
+                          'time': '17:36',
+                          'name': 'sijuk'}]}}
+# === END MANAGED DATA ===
+
 CHANNEL_URL = "https://t.me/auranumberbot"
 CONTACT_INFO = (
     "AURA FAMILY\n"
     "Telegram: @NexaSupport134\n"
     "Telegram: @FACEBOOK983\n"
-   "Channel: https://t.me/auranumberbot\n"
+    "Channel: https://t.me/auranumberbot\n"
     "Group: https://t.me/FBID1M"
 )
 
@@ -202,16 +209,19 @@ def get_online_bd_datetime():
             continue
 
         if date_header:
-            dt = parsedate_to_datetime(date_header)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            return dt.astimezone(BD_TZ)
+            try:
+                dt = parsedate_to_datetime(date_header)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return dt.astimezone(BD_TZ)
+            except Exception:
+                continue
 
     return None
 
 
 def parse_expiry_datetime(expiry_str):
-    cleaned = " ".join(expiry_str.strip().upper().split())
+    cleaned = " ".join(str(expiry_str).strip().upper().split())
     formats = (
         "%Y-%m-%d %I:%M:%S %p",
         "%Y-%m-%d %I:%M %p",
@@ -230,19 +240,55 @@ def parse_expiry_datetime(expiry_str):
     raise ValueError(f"Invalid date/time format: {expiry_str}")
 
 
+def find_device_record(android_id):
+    """Find the Android ID under any configured user."""
+    target = str(android_id).strip().lower()
+    matches = []
+
+    for username, user_data in ALLOWED_USERS.items():
+        if not isinstance(user_data, dict):
+            continue
+        devices = user_data.get("devices", [])
+        if not isinstance(devices, list):
+            continue
+
+        for device in devices:
+            if not isinstance(device, dict):
+                continue
+            saved_id = str(device.get("device_id", "")).strip().lower()
+            if saved_id and saved_id == target:
+                matches.append((username, user_data, device))
+
+    if len(matches) > 1:
+        raise ValueError("This Android ID is assigned to more than one user.")
+    return matches[0] if matches else None
+
+
+def deny_access(android_id, title="Access Denied", message=None):
+    copy_android_id(android_id)
+    if message is None:
+        message = f"Android id: {android_id}\n{CONTACT_INFO}"
+    print(message)
+    show_native_alert(title, message)
+    time.sleep(0.3)
+    open_external_url(CHANNEL_URL)
+    return False
+
+
 def verify_subscription():
-    android_id = get_android_id()
-    normalized_users = {
-        k.strip().lower(): v.strip()
-        for k, v in ALLOWED_USERS.items()
-        if k and k.strip()
-    }
+    try:
+        android_id = get_android_id()
+    except Exception as exc:
+        msg = f"Unable to read Android ID: {exc}"
+        print(msg)
+        show_native_alert("Device Error", msg)
+        return False
 
     now_bd = None
 
-    # 1. Master Key (Trial for Everyone) check first
-    master_expiry_str = normalized_users.get(MASTER_KEY.lower(), "")
-    if master_expiry_str:
+    # 1. Master Trial check first. It is global and is not inside ALLOWED_USERS.
+    master_key_enabled = bool(str(MASTER_KEY).strip() and str(MASTER_EXPIRY).strip())
+    if master_key_enabled:
         now_bd = get_online_bd_datetime()
         if now_bd is None:
             msg = "Internet connection required to verify online date and time."
@@ -250,7 +296,14 @@ def verify_subscription():
             show_native_alert("Connection Error", msg)
             return False
 
-        master_expiry_dt = parse_expiry_datetime(master_expiry_str)
+        try:
+            master_expiry_dt = parse_expiry_datetime(MASTER_EXPIRY)
+        except ValueError as exc:
+            msg = f"Master expiry configuration error: {exc}"
+            print(msg)
+            show_native_alert("Configuration Error", msg)
+            return False
+
         if now_bd <= master_expiry_dt:
             formatted_expiry = master_expiry_dt.strftime("%Y-%m-%d %I:%M %p (BD)")
             msg = (
@@ -261,25 +314,23 @@ def verify_subscription():
             print(msg)
             show_native_alert("Trial On", msg)
             return True
-        # If Master Key date/time is over, continue to normal Android ID check
+        # Master expiry passed: continue to the normal user/device check.
 
-    # 2. Normal Android ID check
-    user_expiry_str = (
-        normalized_users.get(android_id.lower(), "")
-        if android_id.lower() != MASTER_KEY.lower()
-        else ""
-    )
-
-    if not user_expiry_str:
-        copy_android_id(android_id)
-        msg = f"Android id: {android_id}\n{CONTACT_INFO}"
+    # 2. Find this Android ID in any user's device list.
+    try:
+        matched = find_device_record(android_id)
+    except ValueError as exc:
+        msg = str(exc)
         print(msg)
-        show_native_alert("Access Denied", msg)
-        time.sleep(0.3)
-        open_external_url(CHANNEL_URL)
+        show_native_alert("Database Error", msg)
         return False
 
-    # 3. Online Date & Time check for matched Android ID
+    if not matched:
+        return deny_access(android_id)
+
+    username, user_data, device_data = matched
+
+    # 3. Verify online BD time for normal subscription checks.
     if now_bd is None:
         now_bd = get_online_bd_datetime()
         if now_bd is None:
@@ -288,29 +339,63 @@ def verify_subscription():
             show_native_alert("Connection Error", msg)
             return False
 
-    user_expiry_dt = parse_expiry_datetime(user_expiry_str)
-
-    if now_bd > user_expiry_dt:
-        copy_android_id(android_id)
-        msg = f"Date is over.\nAndroid id: {android_id}\n{CONTACT_INFO}"
+    # 4. Check the user's overall expiry.
+    try:
+        user_expiry_str = user_data.get("expiry", "")
+        user_expiry_dt = parse_expiry_datetime(user_expiry_str)
+    except Exception as exc:
+        msg = f"User expiry configuration error for {username}: {exc}"
         print(msg)
-        show_native_alert("Subscription Expired", msg)
-        time.sleep(0.3)
-        open_external_url(CHANNEL_URL)
+        show_native_alert("Configuration Error", msg)
         return False
 
-    # 4. Both Android ID and Date/Time passed
-    formatted_expiry = user_expiry_dt.strftime("%Y-%m-%d %I:%M %p (BD)")
+    if now_bd > user_expiry_dt:
+        msg = (
+            f"User subscription is over.\n"
+            f"User: {username}\n"
+            f"Android id: {android_id}\n{CONTACT_INFO}"
+        )
+        return deny_access(android_id, "Subscription Expired", msg)
+
+    # 5. Check this device's own expiry date and time.
+    device_date = str(device_data.get("date", "")).strip()
+    device_time = str(device_data.get("time", "")).strip()
+    device_expiry_str = (device_date + " " + device_time).strip()
+
+    try:
+        device_expiry_dt = parse_expiry_datetime(device_expiry_str)
+    except Exception as exc:
+        msg = f"Device expiry configuration error: {exc}"
+        print(msg)
+        show_native_alert("Configuration Error", msg)
+        return False
+
+    if now_bd > device_expiry_dt:
+        msg = (
+            f"Date is over.\n"
+            f"User: {username}\n"
+            f"Android id: {android_id}\n{CONTACT_INFO}"
+        )
+        return deny_access(android_id, "Subscription Expired", msg)
+
+    # 6. Both user expiry and device expiry passed.
+    effective_expiry = min(user_expiry_dt, device_expiry_dt)
+    formatted_expiry = effective_expiry.strftime("%Y-%m-%d %I:%M %p (BD)")
+    display_name = str(device_data.get("name", "")).strip()
     msg = (
         "Subscription On\n"
+        f"User: {username}\n"
         f"Android Id: {android_id}\n"
         f"Date, time: {formatted_expiry}"
     )
+    if display_name:
+        msg += f"\nName: {display_name}"
+
     print(msg)
     show_native_alert("Subscription On", msg)
     return True
 
 
 if verify_subscription():
-    # Next automation steps can be added here later
+    # Next automation steps can be added here later.
     pass
