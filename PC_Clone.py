@@ -14,7 +14,7 @@ from nexa_browser import NexaBrowser, NexaAutomationError
 # DEFAULT CONFIGURATION (Pre-fill your inputs here; editable in GUI as well)
 # ==============================================================================
 DEFAULT_CONFIG = {
-    "target_url": "https://m.facebook.com/login/identify/",
+    "target_url": "https://limited.facebook.com/login/identify/",
     "user_agents": [
         "Mozilla/5.0 (Linux; Android 16; motorola edge 50 fusion Build/W1UUIS36H.110-42-6) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.74 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/590.0.0.3.111;IABMV/1;]",  # UA 1
         "Mozilla/5.0 (Linux; Android 16; motorola edge 50 fusion Build/W1UUIS36H.110-42-6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36[FBAN/EMA;FBLC/en_US;FBAV/541.0.0.4.111;FBCX/modulariab;]",  # UA 2
