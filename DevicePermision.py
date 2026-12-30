@@ -16,7 +16,7 @@ from tkinter import messagebox
 # (Access remains valid for the entire expiry date; expires the next day)
 # ==========================================================
 ALLOWED_DEVICES = {
-    #"9C60BAF6-66BB-5E6F-C07C-4E66F9AC88BA": "2026-12-20",
+    "9C60BAF6-66BB-5E6F-C07C-4E66F9AC88BA": "2027-12-20", #my pc
     "03000200-0400-0500-0006-000700080009": "2026-12-31", #anukul sujon free
     "34444335-3132-4B44-5050-28C5C83860FF": "2026-12-30", #niloy lpu
     "C34EFB74-8E7F-42ED-85F8-B2FBDE406AC0": "2026-12-31", #vagna
